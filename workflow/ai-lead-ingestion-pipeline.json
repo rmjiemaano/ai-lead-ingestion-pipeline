@@ -1,0 +1,331 @@
+{
+  "name": "ai-lead-ingestion-pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-ingestion",
+        "options": {
+          "responseCode": {
+            "values": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        144,
+        -32
+      ],
+      "id": "c2b1f4f6-5c66-4542-800d-ac1dbe76d013",
+      "name": "Webhook",
+      "webhookId": "849f8add-d9be-42b3-b47d-0ec4f2189ed1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.ai_prompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        496,
+        -32
+      ],
+      "id": "5844142a-093d-45a6-ace0-978deabe3a5a",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-v4-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        576,
+        128
+      ],
+      "id": "ca910f5d-dc93-4ab2-bea7-1f874697a322",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "tDCkgwWndRbosAHy",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6d40e60-0829-416f-a0f6-520eef1c2f5c",
+              "name": "ai_prompt",
+              "value": "=You are an advanced operations and lead-qualification AI engine. \n\nAnalyze the incoming customer inquiry from the webhook. Perform three exact tasks:\n1. Summarize the user's intent or project requirements in exactly 1 concise sentence.\n2. Evaluate the operational urgency as either \"High\" or \"Low\". (Mark as \"High\" if they specify an immediate timeline, mention a budget over $1000, or explicitly ask for an urgent callback).\n3. Draft a highly professional, polite, 3-sentence email acknowledgment responding to their specific problem.\n\nCRITICAL: You must return your response in strict, valid JSON format. Do not include markdown blocks like ```json ... ```. Return ONLY the raw JSON object using these exact keys:\n{\n  \"summary\": \"string\",\n  \"urgency\": \"High\" or \"Low\",\n  \"draft_reply\": \"string\"\n}\n\nHere is the raw data from the webhook to analyze:\nName: {{ $json.body.client_name }}\nCompany: {{ $json.body.company }}\nMessage: {{ $json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        -32
+      ],
+      "id": "afcc5c80-10ed-4b9a-b920-15a252c1d6ef",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This takes the raw text block from DeepSeek and converts it back into true data objects\nconst rawText =  $input.first().json.text;\nconst parsedData = JSON.parse(rawText);\n\nreturn {\n  summary: parsedData.summary,\n  urgency: parsedData.urgency,\n  draft_reply: parsedData.draft_reply\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -32
+      ],
+      "id": "b6829984-9987-4836-9166-a1ae05d6fd1f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1FXF4F8qHpft5KoTJnjqDrq2_-zi2qRam5sHaUDL8aSU",
+          "mode": "list",
+          "cachedResultName": "n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FXF4F8qHpft5KoTJnjqDrq2_-zi2qRam5sHaUDL8aSU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FXF4F8qHpft5KoTJnjqDrq2_-zi2qRam5sHaUDL8aSU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Webhook').item.json.body.client_name }}",
+            "Company": "={{ $('Webhook').item.json.body.company }}",
+            "Summary": "={{ $json.summary }}",
+            "Urgency": "={{ $json.urgency }}",
+            "Draft Reply": "={{ $json.draft_reply }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Urgency",
+              "displayName": "Urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Draft Reply",
+              "displayName": "Draft Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        976,
+        128
+      ],
+      "id": "48fde08e-ffc2-4774-9c89-b5b067b1a1d0",
+      "name": "Append row in sheet",
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "iMyhQx7vcgKsaIxh",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "=Project Inquiry -  {{ $('Webhook').item.json.body.company }}",
+        "emailType": "text",
+        "message": "={{ $json.draft_reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        -32
+      ],
+      "id": "9a3d5615-7742-4c57-b805-dab3d2af799c",
+      "name": "Send a message",
+      "webhookId": "70bd2f29-64fb-4123-baaf-e6c811222416",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hc8i3h73U1zK1Y52",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=🚨 **New High-Urgency Lead Received!** 🚨\n\n👤 **Name:** {{ $('Webhook').item.json.body.client_name }}\n🏢 **Company:** {{ $('Webhook').item.json.body.company }}\n🔥 **Urgency Rating:** {{ $json.urgency }}\n\n📝 **AI Summary:** _{{ $json.summary }}_\n\n📧 _An automated acknowledgement email has already been dispatched to the client._",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -192
+      ],
+      "id": "a9c42f5c-18c9-4d4e-89fd-cf86a17382fe",
+      "name": "Discord",
+      "webhookId": "4096a73e-b563-47bf-88a2-a2ba292db32e",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "ONUCj6bJ1qGZdpfm",
+          "name": "Discord Webhook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "99351fd2-374c-42d1-98f0-70c4d5f3a1fb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "33ac2e0fadf6b4ce450bd759b2d3e0f4cf01a069d761e76f378855d5adc0164c"
+  },
+  "nodeGroups": [],
+  "id": "8XtU5890uopHESPk",
+  "tags": []
+}
